@@ -113,7 +113,7 @@ int main(){
  }
  assert(sprite()==BED16);click(CX,195);assert(!nap&&!action&&!clicks);
  advance(3600000);click(CX,195);assert(!nap);
- proc(0,0x204,0,0);click(CX,246);assert(menu==2&&editMinute==0);
+ proc(0,0x204,0,0);click(126,246);assert(menu==2&&editMinute==0);
  click(148,132);assert(editMinute==60);click(148,218);
  click(252,132);assert(editMinute==1);click(252,218);snap("out/alarm.png");
  click(98,264);assert(!menu&&alarmDue==wall+1);advance(40);assert(!ringing);
@@ -122,8 +122,21 @@ int main(){
  advance(360);assert(sprite()>=DASH0&&sprite()<=DASH7);
  for(int j=0;j<70;j++){advance(40);assert(center.x>=122&&center.x<=1798);}
  assert(plays==2);click(CX,120);assert(!ringing&&!alarmDue&&stops==1&&center.x==before.x);
- proc(0,0x204,0,0);click(CX,246);click(98,264);assert(alarmDue);
- proc(0,0x204,0,0);click(CX,246);click(200,264);assert(!alarmDue);
+ proc(0,0x204,0,0);click(126,246);click(98,264);assert(alarmDue);
+ proc(0,0x204,0,0);click(126,246);click(200,264);assert(!alarmDue);
+ choose(Follow);Time keep=deadline;Point startPos=center;
+ proc(0,0x204,0,0);click(274,246);assert(menu==3);snap("out/sleep-menu.png");
+ click(200,228);assert(menu==1);click(274,246);click(132,177);
+ advance(500);assert(nap==1&&sprite()==DOZE&&!moving&&center.x==startPos.x);
+ click(CX,150);assert(!nap&&!clicks&&mode==Follow&&deadline==keep);
+ choose(5);
+ for(int trial=0;trial<2;trial++){
+  proc(0,0x204,0,0);click(274,246);click(268,177);
+  assert(nap==2&&sprite()==BED00&&!menu);
+  advance(1980);assert(sprite()==BED10);
+  advance(2000);assert(sprite()==BED16);click(CX,180);assert(!nap&&sprite()!=BED16);
+ }
+ puts("PASS: sleep menu, back, doze over Follow, wake, repeated jump and yawn");
  mouse=center;proc(0,0x201,0,110<<16);mouse=(Point){6,7};proc(0,0x202,0,0);
  assert(center.x==6&&center.y==7&&!menu&&!clicks);
  puts("PASS: wave, edge drag, 50+10 min, bed, wake, midnight alarm, sound, dismiss, cancel");

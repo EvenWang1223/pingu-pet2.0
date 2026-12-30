@@ -163,7 +163,7 @@ for horn in range(2):
    a.location=a.bone.matrix_local.to_quaternion().inverted()@Vector((0,0,max(0,d*cos(i*pi/4))*.32))
    rotate('Wing'+k,angle(X,25+d*t*33)@angle(Y,d*15))
   shot(('honk' if horn else 'dash')+str(i))
-# Crescent eyes, curved smile
+# Crescent eyes with the neutral resting beak
 reset()
 eyes=[o for o in heads if o.name.startswith(('Lid','Gaze','Eye'))]
 for o in eyes:o.hide_render=True
@@ -179,17 +179,12 @@ for d,k in sides:
   x=d*.314+j*.014;z=3.545-.086*(j/8)**2
   pts.append((x,-.046-.93*sqrt(.622**2-x*x),z))
  line(pts,.031,white)
-for block in mouth.data.shape_keys.key_blocks:
- for v in block.data:v.co.z+=.11*(v.co.x/.28)**2-.035
-mouth.data.shape_keys.key_blocks['MouthOpen'].value=.32
 for i in range(1,6):
  for d,k in sides:
   rotate('Wing'+k,angle(Y,d*(15-i*11)))
   rotate('Tip'+k,angle(Y,d*(15-i*3)))
  shot('wave'+str(i))
 clean(base)
-for block in mouth.data.shape_keys.key_blocks:
- for v in block.data:v.co.z-=.11*(v.co.x/.28)**2-.035
 reset()
 for o in eyes:o.hide_render=False
 def asleep():

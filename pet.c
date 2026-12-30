@@ -111,6 +111,24 @@ static void alarmPanel(void){
   label(x,264,i==0?"Set":i==1?"Off":"Cancel",0x422a18,1);
  }
 }
+static void sleepPanel(void){
+ pill(CX,178,298,166,0xff1c3149);
+ label(CX,128,"Sleep",0xffffff,0);
+ pill(132,177,122,40,0xffcfe7ff);
+ pill(268,177,122,40,0xffddd4ff);
+ label(132,177,"Doze",0x422a18,0);
+ label(268,177,"Go to bed",0x422a18,0);
+ pill(CX,228,108,34,0xfff8fbff);
+ label(CX,228,"Back",0x422a18,1);
+}
+static void sleepButton(int x,int y){
+ if(ab(y-228)<=17&&ab(x-CX)<=54){menu=1;return;}
+ if(ab(y-177)>20||(ab(x-132)>61&&ab(x-268)>61))return;
+ // A manual preview leaves the underlying timer and alarm intact.
+ dismiss();
+ nap=x<CX?1:2;
+ bedAt=now;
+}
 static void snores(void){
  for(int k=0;k<3;k++){
   int size=10+k*5,x=228+k*22,y=97-17*k-(int)(now/94%14)+(nap==2?12:0);
@@ -236,12 +254,15 @@ static void paint(void){
   pill(CX,302,212,34,0xff203247);label(CX,302,"NOOT! NOOT!   [Esc]",0xffffff,1);
  }else if(nap){
   if(nap==1||now-bedAt>=3930)snores();
- }else if(menu==2)alarmPanel();
+ }else if(menu==3)sleepPanel();
+ else if(menu==2)alarmPanel();
  else if(menu){
   char alarmLabel[]="Alarm 00:00";
   if(alarmDue)digits(alarmLabel+6,alarmDue%1440);else alarmLabel[5]=0;
-  pill(200,246,136,36,alarmDue?0xff9fe5d0:0xffffd293);
-  label(200,246,alarmLabel,0x422a18,1);
+  pill(126,246,136,36,alarmDue?0xff9fe5d0:0xffffd293);
+  label(126,246,alarmLabel,0x422a18,1);
+  pill(274,246,136,36,0xffddd4ff);
+  label(274,246,"Sleep",0x422a18,1);
   for(int i=1;i<=6;i++){
    int x=bx[i],y=by[i];U color=i==hover?0xffffc171:i==mode?0xff9fe5d0:0xfff8fbff;
    pill(x,y+2,118,42,0xff203247);pill(x,y,116,40,color);
@@ -282,7 +303,7 @@ static void tick(void){
  }
  if(!pressed&&alarmDue&&localMinute()>=alarmDue){alarmDue=0;runAlarm();paint();return;}
  if(ringing){runAlarm();paint();return;}
- if(!pressed&&now-lastTouch>=3600000ULL){
+ if(nap||(!pressed&&now-lastTouch>=3600000ULL)){
   if(!nap){
    nap=1;menu=notice=action=clicks=moving=peek=mode=0;
    curiousUntil=now;
@@ -331,9 +352,11 @@ static H proc(H w,U msg,H wp,H lp){
  case 0x201:
   now=lastTouch=GetTickCount64();
   if(nap||ringing){dismiss();paint();return 0;}
+  if(menu==3){sleepButton(x,y);paint();return 0;}
   if(menu==2){alarmButton(x,y);paint();return 0;}
   if(menu){
-   if(ab(x-200)<=68&&ab(y-246)<=18){
+   if(ab(x-274)<=68&&ab(y-246)<=18)menu=3;
+   else if(ab(x-126)<=68&&ab(y-246)<=18){
     menu=2;editMinute=(alarmDue?alarmDue:localMinute()+1)%1440;
    }else{int i=button(x,y);if(i)choose(i);else menu=0;}
    paint();return 0;
@@ -373,7 +396,7 @@ static void install(void){
  lstrcatW(dest,L"\\PinguDesktop");int len=0;while(dest[len])len++;
  lstrcatW(dest,L"\\Pingu.exe");
  if(!(int)lstrcmpiW(path,dest))return;
- if(MessageBoxW(0,L"Install Pingu Desktop 2.1 for your account?\n\nUses local keyboard events for typing reactions. No text is saved.\nAdds Desktop and Start menu shortcuts. No administrator rights or automatic startup.\n\nClick to wave. Drag to move. Right-click for the menu.",title,0x41)!=1)ExitProcess(0);
+ if(MessageBoxW(0,L"Install Pingu Desktop 2.2 for your account?\n\nUses local keyboard events for typing reactions. No text is saved.\nAdds Desktop and Start menu shortcuts. No administrator rights or automatic startup.\n\nClick to wave. Drag to move. Right-click for the menu.",title,0x41)!=1)ExitProcess(0);
  dest[len]=0;CreateDirectoryW(dest,0);dest[len]='\\';
  if(!CopyFileW(path,dest,0))fail(L"Could not install. Quit any running copy of Pingu and try again.");
  CoInitialize(0);
