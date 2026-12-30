@@ -1,4 +1,4 @@
-# Pingu Desktop 2.2
+# Pingu Desktop 2.2.1
 
 Windows 10 / 11 x64 桌面宠物 · [下载安装程序](https://github.com/EvenWang1223/pingu-pet2.0/raw/refs/heads/main/PinguSetup.exe) · [校验 SHA-256](SHA256SUMS)
 
@@ -7,6 +7,8 @@ Windows 10 / 11 x64 桌面宠物 · [下载安装程序](https://github.com/Even
 ![眯眼挥手、坐着打盹、跳上床打哈欠和闹钟跑动的动作示意](Moments.gif)
 
 ### 设置闹钟
+
+2.2.1 修复了旧版内嵌音效为静音的问题。先将音量调至日常水平，右键 Pingu → Alarm → Test sound 即可试听两声 NOOT，不改变闹钟设置。如果 Windows 拒绝播放，会显示 Audio error。
 
 右键 Pingu → Alarm，参照 PC 旁的系统时间，用左右两列加减小时和分钟。Set 保存，Off 关闭，Cancel 或右键放弃编辑。按电脑本地时间的 24 小时制设置，所选分钟已到或已过时约在次日响。右键菜单会显示已设时间。
 

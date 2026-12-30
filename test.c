@@ -42,10 +42,10 @@ static H mockDib(H device,const Bitmap* info,U usage,U** dest,H section,U offset
  *dest=buf;return 42;
 }
 static Time wall=1440*100ULL+1439;
-static int plays,stops;
+static int plays,stops,failSound;
 static H filetime(W *t,Time *out){*out=wall*600000000ULL;return 1;}
 static H sound(H data,H module,U flags){
- if(data){assert(!memcmp((char*)data,"RIFF",4)&&flags==7);plays++;}
+ if(data){assert((void*)data==sprites+NOOT_OFFSET&&!memcmp((char*)data,"RIFF",4)&&flags==7);plays++;return !failSound;}
  else stops++;
  return 1;
 }
@@ -124,6 +124,13 @@ int main(){
  assert(plays==2);click(CX,120);assert(!ringing&&!alarmDue&&stops==1&&center.x==before.x);
  proc(0,0x204,0,0);click(126,246);click(98,264);assert(alarmDue);
  proc(0,0x204,0,0);click(126,246);click(200,264);assert(!alarmDue);
+ proc(0,0x204,0,0);click(126,246);
+ int value=editMinute;
+ click(200,309);assert(plays==3&&!soundFailed&&menu==2&&!alarmDue&&editMinute==value);
+ failSound=1;click(200,309);assert(plays==4&&soundFailed);failSound=0;
+ click(200,309);assert(!soundFailed&&plays==5);advance(1400);snap("out/test-sound.png");
+ click(302,264);assert(!menu&&!alarmDue);
+ puts("PASS: sound preview, error feedback, retry without changing alarm");
  choose(Follow);Time keep=deadline;Point startPos=center;
  proc(0,0x204,0,0);click(274,246);assert(menu==3);snap("out/sleep-menu.png");
  click(200,228);assert(menu==1);click(274,246);click(132,177);

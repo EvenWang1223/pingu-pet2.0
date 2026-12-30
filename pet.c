@@ -78,7 +78,17 @@ static void dismiss(void){
  nap=ringing=menu=moving=action=peek=notice=clicks=0;
  curiousUntil=lastTouch=now;dirty=1;
 }
+static Time previewUntil;
+static int soundFailed;
+static void playNoot(void){
+ // Preview and alarm must use exactly the same embedded buffer and output path.
+ soundFailed=!(int)PlaySoundW(sprites+NOOT_OFFSET,(H)0,0x0007);
+ dirty=1;
+}
 static void alarmButton(int x,int y){
+ if(ab(x-CX)<=78&&ab(y-309)<=17){
+  playNoot();previewUntil=now+1300;return;
+ }
  if(ab(y-264)<22){
   if(ab(x-98)<45){
    Time t=localMinute();
@@ -96,6 +106,9 @@ static void alarmPanel(void){
  char time[]="00:00",current[]="PC 00:00";
  digits(time,editMinute);digits(current+3,localMinute()%1440);
  pill(200,171,342,216,0xff1c3149);
+ int active=now<previewUntil;
+ pill(CX,309,156,34,active&&soundFailed?0xffffb6aa:0xff9fe5d0);
+ label(CX,309,active?(soundFailed?"Audio error":"NOOT! NOOT!"):"Test sound",0x422a18,1);
  label(150,94,alarmDue?"Alarm ON":"Alarm",0xffffff,0);
  label(254,94,current,0xffe5b2,1);
  for(int i=0;i<2;i++){
@@ -144,7 +157,7 @@ static void runAlarm(void){
  }
  if(GetAsyncKeyState(27)&32768){dismiss();return;}
  if(now>=nextCall){
-  PlaySoundW(sprites+NOOT_OFFSET,(H)0,0x0007); // asynchronous memory WAV, no default sound
+  playNoot();
   called=now;nextCall=now+2000;
  }
  if(now<stepAt)return;
@@ -251,7 +264,7 @@ static void paint(void){
   layer(headFrame,left,offset,-bob);
  }
  if(ringing){
-  pill(CX,302,212,34,0xff203247);label(CX,302,"NOOT! NOOT!   [Esc]",0xffffff,1);
+  pill(CX,302,212,34,0xff203247);label(CX,302,soundFailed?"Audio error   [Esc]":"NOOT! NOOT!   [Esc]",0xffffff,1);
  }else if(nap){
   if(nap==1||now-bedAt>=3930)snores();
  }else if(menu==3)sleepPanel();
@@ -396,7 +409,7 @@ static void install(void){
  lstrcatW(dest,L"\\PinguDesktop");int len=0;while(dest[len])len++;
  lstrcatW(dest,L"\\Pingu.exe");
  if(!(int)lstrcmpiW(path,dest))return;
- if(MessageBoxW(0,L"Install Pingu Desktop 2.2 for your account?\n\nUses local keyboard events for typing reactions. No text is saved.\nAdds Desktop and Start menu shortcuts. No administrator rights or automatic startup.\n\nClick to wave. Drag to move. Right-click for the menu.",title,0x41)!=1)ExitProcess(0);
+ if(MessageBoxW(0,L"Install Pingu Desktop 2.2.1 for your account?\n\nUses local keyboard events for typing reactions. No text is saved.\nAdds Desktop and Start menu shortcuts. No administrator rights or automatic startup.\n\nClick to wave. Drag to move. Right-click for the menu.",title,0x41)!=1)ExitProcess(0);
  dest[len]=0;CreateDirectoryW(dest,0);dest[len]='\\';
  if(!CopyFileW(path,dest,0))fail(L"Could not install. Quit any running copy of Pingu and try again.");
  CoInitialize(0);

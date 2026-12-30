@@ -4,9 +4,11 @@ from subprocess import check_call,check_output
 from struct import pack,pack_into
 from PIL import Image
 import os
+from check_sound import check_package,check_sound
 os.chdir(Path(__file__).parent)
 Path('out').mkdir(exist_ok=True)
 def run(*args):check_call(args)
+clip=check_sound(Path('noot.wav').read_bytes())
 files=sorted(Path('frames').glob('*.png'))
 assert len(files)==120
 blob=bytearray(); defs=[];off=[]
@@ -20,7 +22,7 @@ for i,f in enumerate(files):
   blob+=pack('<II',a,b-a)
   for r,g,c,t in row[a:b]:blob+=bytes([c*t//255,g*t//255,r*t//255,t])
 defs.append("#define NOOT_OFFSET %d"%len(blob))
-blob+=Path("noot.wav").read_bytes()
+blob+=clip
 Path('out/images').write_bytes(blob)
 Path('out/frames.h').write_text('\n'.join(defs)+'\nextern const unsigned char sprites[];\nstatic const U offsets[]={'+','.join(off)+'};\n')
 libs=[s.split() for s in Path('api.txt').read_text().splitlines() if s]
@@ -82,4 +84,5 @@ for i,(name,rva,data,flags) in enumerate(parts):
  sz=align(len(data),512)
  pack_into('<8sIIIIIIHHI',head,p+240+40*i,name.encode(),len(data),rva,sz,len(head),0,0,0,0,flags)
  head+=data+bytes(sz-len(data))
+check_package(head,clip)
 Path('PinguSetup.exe').write_bytes(head)
