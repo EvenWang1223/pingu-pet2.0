@@ -41,7 +41,16 @@ static H mockDib(H device,const Bitmap* info,U usage,U** dest,H section,U offset
  assert(info->rest[0]==0 && info->rest[1]==560000);
  *dest=buf;return 42;
 }
+static Time wall=1440*100ULL+1439;
+static int plays,stops;
+static H filetime(W *t,Time *out){*out=wall*600000000ULL;return 1;}
+static H sound(H data,H module,U flags){
+ if(data){assert(!memcmp((char*)data,"RIFF",4)&&flags==7);plays++;}
+ else stops++;
+ return 1;
+}
 int main(){
+ SystemTimeToFileTime=filetime;PlaySoundW=sound;
  CreateDIBSection=mockDib;
  assert(makeSurface(123)==42 && pixels==buf);
  assert(sizeof(Class)==72&&sizeof(Bitmap)==40&&sizeof(Monitor)==40);
@@ -50,7 +59,7 @@ int main(){
  GetTextExtentPoint32W=measure;TextOutW=show;SetTextColor=color;
  GetCursorPos=pos;GetTickCount64=clockmock;GetRawInputData=raw;GetAsyncKeyState=zero;GetMonitorInfoW=area;
  center=mouse=(Point){640,480};tick();
- click(CX,107);assert(menu);snap("out/menu.png");
+ proc(0,0x204,0,0);assert(menu);snap("out/menu.png");
  click(bx[1],by[1]);assert(!menu&&mode==Study&&deadline-now==1500000);snap("out/study.png");
  advance(1500000);assert(!mode&&notice==2);
  choose(Work);assert(deadline-now==3000000);choose(Fit);assert(deadline-now==300000);
@@ -92,6 +101,32 @@ int main(){
    advance(80);char path[64];sprintf(path,"out/demo%d-%02d.png",n,i);snap(path);
   }
  }
+ choose(5);click(CX,107);advance(330);
+ assert(action==1&&sprite()>=WAVE1&&sprite()<=WAVE5);snap("out/smile.png");
+ proc(0,0x204,0,0);click(bx[Work],by[Work]);assert(mode==Work);
+ advance(3000000);assert(!mode&&!nap);
+ key(65);advance(599999);assert(!nap);
+ advance(1);assert(nap==1);snap("out/sit.png");
+ advance(3599999);assert(nap==1);advance(1);assert(nap==2&&sprite()==BED00);
+ for(int i=0;i<42;i++){
+  advance(100);char path[64];sprintf(path,"out/bed%02d.png",i);snap(path);
+ }
+ assert(sprite()==BED16);click(CX,195);assert(!nap&&!action&&!clicks);
+ advance(3600000);click(CX,195);assert(!nap);
+ proc(0,0x204,0,0);click(CX,246);assert(menu==2&&editMinute==0);
+ click(148,132);assert(editMinute==60);click(148,218);
+ click(252,132);assert(editMinute==1);click(252,218);snap("out/alarm.png");
+ click(98,264);assert(!menu&&alarmDue==wall+1);advance(40);assert(!ringing);
+ Point before=center;wall++;advance(40);assert(ringing&&plays==1&&center.x!=before.x);
+ assert(sprite()>=HONK0&&sprite()<=HONK7);snap("out/run.png");
+ advance(360);assert(sprite()>=DASH0&&sprite()<=DASH7);
+ for(int j=0;j<70;j++){advance(40);assert(center.x>=122&&center.x<=1798);}
+ assert(plays==2);click(CX,120);assert(!ringing&&!alarmDue&&stops==1&&center.x==before.x);
+ proc(0,0x204,0,0);click(CX,246);click(98,264);assert(alarmDue);
+ proc(0,0x204,0,0);click(CX,246);click(200,264);assert(!alarmDue);
+ mouse=center;proc(0,0x201,0,110<<16);mouse=(Point){6,7};proc(0,0x202,0,0);
+ assert(center.x==6&&center.y==7&&!menu&&!clicks);
+ puts("PASS: wave, edge drag, 50+10 min, bed, wake, midnight alarm, sound, dismiss, cancel");
  puts("PASS: keyboard filtering, gaze direction, uninterrupted mode clocks, left walk");
  puts("PASS: menu, 3 timers, click sequences, movement, 300-second timeout, typing, drag");
 }

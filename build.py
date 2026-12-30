@@ -8,7 +8,7 @@ os.chdir(Path(__file__).parent)
 Path('out').mkdir(exist_ok=True)
 def run(*args):check_call(args)
 files=sorted(Path('frames').glob('*.png'))
-assert len(files)==86
+assert len(files)==120
 blob=bytearray(); defs=[];off=[]
 for i,f in enumerate(files):
  im=Image.open(f).convert('RGBA');assert im.size==(256,256)
@@ -19,6 +19,8 @@ for i,f in enumerate(files):
   a,b=(min(ix),max(ix)+1) if ix else (0,0)
   blob+=pack('<II',a,b-a)
   for r,g,c,t in row[a:b]:blob+=bytes([c*t//255,g*t//255,r*t//255,t])
+defs.append("#define NOOT_OFFSET %d"%len(blob))
+blob+=Path("noot.wav").read_bytes()
 Path('out/images').write_bytes(blob)
 Path('out/frames.h').write_text('\n'.join(defs)+'\nextern const unsigned char sprites[];\nstatic const U offsets[]={'+','.join(off)+'};\n')
 libs=[s.split() for s in Path('api.txt').read_text().splitlines() if s]

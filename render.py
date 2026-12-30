@@ -27,8 +27,10 @@ for a in rig.pose.bones:a.matrix_basis.identity()
 for d,k in sides:
  rotate('Lid'+k,Vector((0,-1,0)).rotation_difference(angle(Z,d*33)@Vector((0,sin(radians(63)),cos(radians(63))))))
  rotate('Wing'+k,angle(Y,d*13));rotate('Tip'+k,angle(Y,d*13))
+import sys
+update="--update" in sys.argv
 for o in bodies:o.hide_render=True
-for i in range(5):
+for i in range(0 if update else 5):
  for j in range(7):
   yaw=i*13;pitch=(j-3)*10
   q=angle(Z,yaw)@angle(X,pitch)
@@ -39,8 +41,8 @@ for i in range(5):
   shot('face%d%d'%(i,j))
 for o in heads:o.hide_render=True
 for o in bodies:o.hide_render=False
-shot('resting')
-for i in range(8):
+if not update:shot('resting')
+for i in range(0 if update else 8):
  t=sin(i*pi/4)
  rig.rotation_euler.z=radians(74)
  rotate('Body',angle(X,6)@angle(Y,4*t))
@@ -86,7 +88,7 @@ def clean(old):
  for o in set(s.objects)-old:b.data.objects.remove(o,do_unlink=True)
 base=set(s.objects)
 s.cycles.samples=22
-for name in ['study','work','fit']:
+for name in (['work'] if update else ['study','work','fit']):
  if name!='fit':
   box((0,-1.27,1.58),(4.05,1.45,.25),snow,.105)
   for d,k in sides:box((1.62*d,-1.26,.75),(.29,.78,1.5),snow,.09)
@@ -100,16 +102,21 @@ for name in ['study','work','fit']:
   box((0,-1.32,1.76),(2.24,1.26,.11),metal)
   for i in range(10):
    for j in range(3):box((-.9+.2*i,-.98-.17*j,1.83),(.175,.145,.052),graphite,.015)
-  # Laptop angled to leave both hands visible
+  # Rounded aluminium desktop with a separate keyboard and embossed mascot.
   lid=set(s.objects)
-  box((.43,-1.91,2.285),(2.02,.098,1.11),metal,.047,.22)
-  for d,k in sides:oval((.43+.068*d,-1.972,2.22),(.115,.035,.139),snow)
-  oval((.495,-1.998,2.42),(.041,.025,.076),snow).rotation_euler.y=.62
-  oval((.61,-1.996,2.254),(.046,.023,.05),metal)
+  shell=mat('Midnight blue',(.068,.135,.26))
+  box((0,0,1.78),(.91,.66,.095),metal)
+  box((0,0,2.21),(.35,.15,.9),metal)
+  box((0,0,3.12),(2.22,.163,1.56),shell,.08)
+  box((0,-.084,2.46),(2.1,.018,.17),metal,.008)
+  oval((0,-.099,3.19),(.325,.05,.32),metal)
+  for sign in [-1,1]:
+   oval((sign*.144,-.147,3.25),(.075,.02,.084),ink)
+   oval((sign*.144,-.165,3.26),(.028,.009,.032),snow)
+  oval((0,-.16,3.105),(.122,.018,.068),graphite)
   for part in set(s.objects)-lid:
-   pivot=Vector((1.39,-1.37,1.8))
-   part.location=pivot+angle(Z,61)@(part.location-Vector((.43,-1.91,1.8)))
-   part.rotation_euler.rotate(angle(Z,61))
+   part.location=Vector((1.56,-1.35,0))+angle(Z,43)@part.location
+   part.rotation_euler.rotate(angle(Z,43))
  for i in range(8):
   old=set(s.objects);u=i*pi/4
   if name=='study':
@@ -128,3 +135,105 @@ for name in ['study','work','fit']:
     for x,r in [(1.84,.52),(2.09,.44)]:rod((d*(x-.11),0,h),(d*(x+.11),0,h),r,red)
   shot(name+str(i));clean(old)
  clean(base)
+for o in heads+bodies:o.hide_render=False
+def reset():
+ rig.location=(0,0,0);rig.scale=(1,1,1);rig.rotation_euler=(0,0,0)
+ for a in rig.pose.bones:a.matrix_basis.identity()
+ for d,k in sides:
+  rotate('Lid'+k,Vector((0,-1,0)).rotation_difference(angle(Z,d*33)@Vector((0,.89,.45))))
+  rotate('Gaze'+k,angle(Z,d*20))
+  rotate('Wing'+k,angle(Y,d*18))
+  rotate('Tip'+k,angle(Y,d*17))
+ for k in mouth.data.shape_keys.key_blocks[1:]:k.value=0
+s.cycles.samples=13
+reset()
+for horn in range(2):
+ for i in range(8):
+  t=sin(i*pi/4)
+  rig.scale=(.92,)*3
+  rig.location=(-.47,0,.06+.18*t*t)
+  rig.rotation_euler.z=radians(70)
+  rotate('Body',angle(X,21)@angle(Y,t*5))
+  rotate('Head',angle(X,-16-10*horn))
+  mouth.data.shape_keys.key_blocks['Trumpet'].value=horn
+  for d,k in sides:
+   rotate('Leg'+k,angle(X,-21-d*t*53))
+   rotate('Foot'+k,angle(X,d*t*32))
+   a=rig.pose.bones['Leg'+k]
+   a.location=a.bone.matrix_local.to_quaternion().inverted()@Vector((0,0,max(0,d*cos(i*pi/4))*.32))
+   rotate('Wing'+k,angle(X,25+d*t*33)@angle(Y,d*15))
+  shot(('honk' if horn else 'dash')+str(i))
+# Crescent eyes, curved smile
+reset()
+eyes=[o for o in heads if o.name.startswith(('Lid','Gaze','Eye'))]
+for o in eyes:o.hide_render=True
+def line(points,r,m):
+ curve=b.data.curves.new('Arc','CURVE');curve.dimensions='3D';curve.bevel_depth=r;curve.bevel_resolution=4
+ l=curve.splines.new('POLY');l.points.add(len(points)-1)
+ for v,p in zip(l.points,points):v.co=(*p,1)
+ ob=b.data.objects.new('Arc',curve);s.collection.objects.link(ob);curve.materials.append(m)
+ return ob
+for d,k in sides:
+ pts=[]
+ for j in range(-8,9):
+  x=d*.314+j*.014;z=3.545-.086*(j/8)**2
+  pts.append((x,-.046-.93*sqrt(.622**2-x*x),z))
+ line(pts,.031,white)
+for block in mouth.data.shape_keys.key_blocks:
+ for v in block.data:v.co.z+=.11*(v.co.x/.28)**2-.035
+mouth.data.shape_keys.key_blocks['MouthOpen'].value=.32
+for i in range(1,6):
+ for d,k in sides:
+  rotate('Wing'+k,angle(Y,d*(15-i*11)))
+  rotate('Tip'+k,angle(Y,d*(15-i*3)))
+ shot('wave'+str(i))
+clean(base)
+for block in mouth.data.shape_keys.key_blocks:
+ for v in block.data:v.co.z-=.11*(v.co.x/.28)**2-.035
+reset()
+for o in eyes:o.hide_render=False
+def asleep():
+ for d,k in sides:rotate('Lid'+k,Quaternion())
+def sitting():
+ for d,k in sides:
+  rotate('Leg'+k,angle(X,-69))
+  rotate('Foot'+k,angle(X,32))
+  rotate('Wing'+k,angle(Y,d*29))
+  rotate('Tip'+k,angle(Y,d*18))
+sitting();asleep()
+rig.scale=(1,.99,.78);rig.location.z=-.19
+rotate('Body',angle(X,12));rotate('Head',angle(X,25)@angle(Y,11))
+shot('doze')
+reset()
+# A gingham mattress, wooden rails, lavender pillow and turned-back duvet.
+oak=mat('Oak',(.53,.215,.074));pillow=mat('Lilac',(.59,.41,.84))
+rose=mat('Rose',(.76,.205,.23));pink=mat('Pink',(1,.57,.53));quilt=mat('Vanilla',(1,.88,.65))
+box((0,.3,.49),(4.62,2.15,.39),oak,.12)
+for d,k in sides:
+ for y in [-.71,1.29]:box((d*2.19,y,.85 if d==1 else 1.27),(.26,.26,1.68 if d==1 else 2.54),oak,.117)
+box((-2.2,.31,1.49),(.23,2.18,1.85),oak,.1)
+box((2.19,.31,.99),(.21,2.1,.8),oak,.09)
+box((0,.26,.92),(4.23,2.13,.53),rose,.19)
+for j in range(3):
+ for i in range(19):box(((i-9)*.217,-.81,.736+.163*j),(.215,.024,.162),[rose,pink,pink,snow][(i%2)*2+j%2],.007)
+box((-1.59,.29,1.67),(1.12,1.92,1.43),pillow,.43).rotation_euler.y=-.4
+for o in bodies:
+ if o.name.startswith('Paddle'):o.hide_render=True
+bed=set(s.objects)
+for i in range(17):
+ reset()
+ jump=min(1,i/6);lay=max(0,(i-12)/4);yawn=max(0,1-abs(i-10)/3)
+ if i>=8:asleep()
+ rig.scale=(.71,)*3
+ rig.rotation_euler.z=radians(28)
+ rig.rotation_euler.y=radians(-7*jump-51*lay)
+ rig.location=(-1.63+1.15*jump+1.02*lay, -1.44+1.63*jump, .22+.68*jump+1.34*sin(pi*jump)+.48*lay)
+ rotate('Head',angle(X,-31*yawn+7*lay))
+ mouth.data.shape_keys.key_blocks['MouthOpen'].value=min(1,1.6*yawn)
+ arm(1,(1.12,-.64,2.25),(.45-.47*yawn,-.97,2.42+.91*yawn))
+ arm(-1,(-1.1,-.54+.31*lay,2.13),(-.35,-.96+.57*lay,2.0))
+ for ob in set(s.objects)-bed:ob.parent=rig
+ edge=1.41-1.65*jump-.58*lay
+ box(((edge+2.14)/2,.04,1.57),(2.14-edge,2.43,1.13),quilt,.38)
+ box((edge+.13,.03,1.63),(.41,2.45,1.16),snow,.195)
+ shot('bed%02d'%i);clean(bed)
